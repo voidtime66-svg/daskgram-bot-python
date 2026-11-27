@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "daskgram"
+version = "0.1.0"
+description = "Python library for DaskGram bots: the Bot API address is built in, so a bot is just Bot(token)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "DaskGram" }]
+keywords = ["daskgram", "bots", "telegram", "bot-api"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Communications :: Chat",
+]
+
+[project.urls]
+Homepage = "https://daskgram.xyz"
+Source = "https://github.com/voidtime66-svg/daskgram-bot-python"
+
+[tool.setuptools.packages.find]
+where = ["src"]
