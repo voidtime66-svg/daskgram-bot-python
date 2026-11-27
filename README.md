@@ -25,6 +25,28 @@ pip install git+https://github.com/voidtime66-svg/daskgram-bot-python
 
 Зависимостей нет — только стандартная библиотека Python 3.9+.
 
+### Чтобы ставить без флагов
+
+`pip install daskgram` без `--extra-index-url` ищет пакет только на PyPI.
+Два способа это получить:
+
+**На своей машине** — один раз указать наш индекс, дальше команда обычная:
+
+```bash
+pip config set global.extra-index-url https://daskgram.xyz/pypi/simple/
+pip install daskgram
+```
+
+**Для всех** — опубликовать пакет на PyPI (имя `daskgram` там свободно):
+
+```bash
+TWINE_PASSWORD=pypi-XXXXXXXX ./release.sh
+```
+
+Токен берётся на https://pypi.org/manage/account/token/, логин для него —
+`__token__`. После загрузки `pip install daskgram` работает у любого человека
+без настройки.
+
 ## Быстрый старт
 
 ```python

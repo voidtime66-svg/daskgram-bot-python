@@ -4,3 +4,6 @@ dist/
 build/
 *.egg-info/
 .venv/
+dist/
+build/
+src/*.egg-info/
