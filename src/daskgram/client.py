@@ -104,6 +104,72 @@ class Bot:
         bot_id = self.token.split(":", 1)[0]
         return f"Bot(id={bot_id}, api_url={self.api_url!r})"
 
+    # --- the methods every bot calls first --------------------------------
+    #
+    # They carry real signatures so positional calls work and an IDE can
+    # complete them: bot.send_message(chat_id, "текст"). Everything else falls
+    # through to __getattr__, which speaks keyword arguments.
+
+    def get_me(self) -> dict:
+        return self.call("getMe")
+
+    def send_message(self, chat_id: int, text: str, **params: Any) -> dict:
+        return self.call("sendMessage", chat_id=chat_id, text=text, **params)
+
+    def _send_media(
+        self, method: str, field: str, chat_id: int, media: Any, **params: Any
+    ) -> dict:
+        """A str is a file_id sent as a field; anything else is an upload."""
+        if isinstance(media, str):
+            return self.call(method, chat_id=chat_id, **{field: media}, **params)
+        files = dict(params.pop("files", None) or {})
+        files[field] = media
+        return self.call(method, files=files, chat_id=chat_id, **params)
+
+    def send_photo(self, chat_id: int, photo: Any, **params: Any) -> dict:
+        return self._send_media("sendPhoto", "photo", chat_id, photo, **params)
+
+    def send_document(self, chat_id: int, document: Any, **params: Any) -> dict:
+        return self._send_media("sendDocument", "document", chat_id, document, **params)
+
+    def send_video(self, chat_id: int, video: Any, **params: Any) -> dict:
+        return self._send_media("sendVideo", "video", chat_id, video, **params)
+
+    def send_audio(self, chat_id: int, audio: Any, **params: Any) -> dict:
+        return self._send_media("sendAudio", "audio", chat_id, audio, **params)
+
+    def send_voice(self, chat_id: int, voice: Any, **params: Any) -> dict:
+        return self._send_media("sendVoice", "voice", chat_id, voice, **params)
+
+    def send_animation(self, chat_id: int, animation: Any, **params: Any) -> dict:
+        return self._send_media("sendAnimation", "animation", chat_id, animation, **params)
+
+    def send_sticker(self, chat_id: int, sticker: Any, **params: Any) -> dict:
+        return self._send_media("sendSticker", "sticker", chat_id, sticker, **params)
+
+    def send_location(
+        self, chat_id: int, latitude: float, longitude: float, **params: Any
+    ) -> dict:
+        return self.call(
+            "sendLocation", chat_id=chat_id, latitude=latitude, longitude=longitude, **params
+        )
+
+    def edit_message_text(self, text: str, **params: Any) -> Any:
+        return self.call("editMessageText", text=text, **params)
+
+    def delete_message(self, chat_id: int, message_id: int, **params: Any) -> Any:
+        return self.call(
+            "deleteMessage", chat_id=chat_id, message_id=message_id, **params
+        )
+
+    def answer_callback_query(self, callback_query_id: str, **params: Any) -> Any:
+        return self.call(
+            "answerCallbackQuery", callback_query_id=callback_query_id, **params
+        )
+
+    def send_chat_action(self, chat_id: int, action: str, **params: Any) -> Any:
+        return self.call("sendChatAction", chat_id=chat_id, action=action, **params)
+
     # --- transport ---------------------------------------------------------
 
     def call(
@@ -159,16 +225,22 @@ class Bot:
         return payload.get("result")
 
     def __getattr__(self, name: str) -> Callable[..., Any]:
-        """bot.send_message(...) -> call("sendMessage", ...).
+        """bot.send_video_note(...) -> call("sendVideoNote", ...).
 
         Every Bot API method is reachable this way, including ones added on the
         server after this release, so the client never needs a release to expose
-        a new method.
+        a new method. Arguments here are keyword-only; the handful of methods
+        with positional signatures are defined above.
         """
         if name.startswith("_"):
             raise AttributeError(name)
 
-        def method(**params: Any) -> Any:
+        def method(*args: Any, **params: Any) -> Any:
+            if args:
+                raise TypeError(
+                    f"{name}() takes keyword arguments only; "
+                    f"use bot.call('{_camel(name)}', ...) for a positional call"
+                )
             files = params.pop("files", None)
             http_timeout = params.pop("http_timeout", None)
             return self.call(_camel(name), files=files, http_timeout=http_timeout, **params)
@@ -292,8 +364,8 @@ class AsyncBot:
         if name.startswith("_"):
             raise AttributeError(name)
 
-        async def method(**params: Any) -> Any:
-            return await asyncio.to_thread(getattr(self._sync, name)(**params))
+        async def method(*args: Any, **params: Any) -> Any:
+            return await asyncio.to_thread(getattr(self._sync, name)(*args, **params))
 
         method.__name__ = name
         return method

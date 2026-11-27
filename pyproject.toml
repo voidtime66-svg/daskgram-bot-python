@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "daskgram"
-version = "0.1.0"
+version = "0.1.1"
 description = "Python library for DaskGram bots: the Bot API address is built in, so a bot is just Bot(token)."
 readme = "README.md"
 requires-python = ">=3.9"

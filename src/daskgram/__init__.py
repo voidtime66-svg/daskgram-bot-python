@@ -10,7 +10,7 @@ from .errors import BotError, NetworkError
 from .keyboards import InlineKeyboard, ReplyKeyboard, remove_keyboard
 from .types import CallbackQuery, Chat, Message, Update, User
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Bot",

@@ -94,6 +94,50 @@ class KeyboardTest(unittest.TestCase):
         )
 
 
+class MethodSurfaceTest(unittest.TestCase):
+    """The signatures every bot uses: positional arguments must work."""
+
+    def setUp(self):
+        self.bot = Bot("1:x")
+        self.seen = {}
+
+        def fake_call(method, **kwargs):
+            self.seen = {"method": method, **kwargs}
+            return {"message_id": 1}
+
+        self.bot.call = fake_call
+
+    def test_positional_send_message(self):
+        self.bot.send_message(5, "привет")
+        self.assertEqual(self.seen["method"], "sendMessage")
+        self.assertEqual(self.seen["chat_id"], 5)
+        self.assertEqual(self.seen["text"], "привет")
+
+    def test_media_bytes_become_an_upload(self):
+        self.bot.send_photo(5, b"binary")
+        self.assertEqual(self.seen["method"], "sendPhoto")
+        self.assertEqual(self.seen["files"], {"photo": b"binary"})
+        self.assertNotIn("photo", self.seen)
+
+    def test_media_string_stays_a_file_id(self):
+        self.bot.send_document(5, "FILEID123")
+        self.assertEqual(self.seen["document"], "FILEID123")
+        self.assertNotIn("files", self.seen)
+
+    def test_delete_message_and_callback(self):
+        self.bot.delete_message(5, 9)
+        self.assertEqual(self.seen["method"], "deleteMessage")
+        self.assertEqual((self.seen["chat_id"], self.seen["message_id"]), (5, 9))
+        self.bot.answer_callback_query("cb-1", text="ок")
+        self.assertEqual(self.seen["callback_query_id"], "cb-1")
+
+    def test_keyword_only_for_the_long_tail(self):
+        with self.assertRaises(TypeError):
+            self.bot.send_video_note(5, "x")
+        self.bot.send_video_note(chat_id=5, video_note="x")
+        self.assertEqual(self.seen["method"], "sendVideoNote")
+
+
 class TypesTest(unittest.TestCase):
     def test_update_parses_message(self):
         raw = {
